@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de mot de passe sécurisé</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .password-display {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        #password {
+            flex: 1;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px 0 0 4px;
+            background: #f9f9f9;
+        }
+        #copy-btn {
+            padding: 10px 15px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 0 4px 4px 0;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #copy-btn:hover {
+            background: #2980b9;
+        }
+        .options {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        input[type="range"] {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .checkbox-group {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+        }
+        input[type="checkbox"] {
+            margin-right: 5px;
+        }
+        #generate-btn {
+            width: 100%;
+            padding: 12px;
+            background: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #generate-btn:hover {
+            background: #27ae60;
+        }
+        .strength-meter {
+            margin-top: 15px;
+            height: 5px;
+            background: #eee;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .strength-bar {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s, background 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Générateur de mot de passe</h1>
+
+        <div class="password-display">
+            <input type="text" id="password" readonly placeholder="Votre mot de passe apparaîtra ici">
+            <button id="copy-btn">Copier</button>
+        </div>
+
+        <div class="options">
+            <label for="length">Longueur : <span id="length-value">12</span></label>
+            <input type="range" id="length" min="4" max="32" value="12">
+
+            <div class="checkbox-group">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="uppercase" checked>
+                    <label for="uppercase">Majuscules (A-Z)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="numbers" checked>
+                    <label for="numbers">Chiffres (0-9)</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="symbols" checked>
+                    <label for="symbols">Symboles (!@#$)</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="strength-meter">
+            <div class="strength-bar" id="strength-bar"></div>
+        </div>
+
+        <button id="generate-btn">Générer un mot de passe</button>
+    </div>
+
+    <script>
+        const passwordInput = document.getElementById('password');
+        const copyBtn = document.getElementById('copy-btn');
+        const lengthSlider = document.getElementById('length');
+        const lengthValue = document.getElementById('length-value');
+        const uppercaseCheckbox = document.getElementById('uppercase');
+        const numbersCheckbox = document.getElementById('numbers');
+        const symbolsCheckbox = document.getElementById('symbols');
+        const generateBtn = document.getElementById('generate-btn');
+        const strengthBar = document.getElementById('strength-bar');
+
+        // Mise à jour de la valeur de la longueur
+        lengthSlider.addEventListener('input', () => {
+            lengthValue.textContent = lengthSlider.value;
+            updateStrengthMeter();
+        });
+
+        // Génération du mot de passe
+        generateBtn.addEventListener('click', () => {
+            const length = parseInt(lengthSlider.value);
+            const includeUppercase = uppercaseCheckbox.checked;
+            const includeNumbers = numbersCheckbox.checked;
+            const includeSymbols = symbolsCheckbox.checked;
+
+            passwordInput.value = generatePassword(length, includeUppercase, includeNumbers, includeSymbols);
+            updateStrengthMeter();
+        });
+
+        // Copie du mot de passe
+        copyBtn.addEventListener('click', () => {
+            if (passwordInput.value) {
+                passwordInput.select();
+                document.execCommand('copy');
+                copyBtn.textContent = 'Copié !';
+                setTimeout(() => {
+                    copyBtn.textContent = 'Copier';
+                }, 2000);
+            }
+        });
+
+        // Fonction de génération
+        function generatePassword(length, uppercase, numbers, symbols) {
+            let charset = 'abcdefghijklmnopqrstuvwxyz';
+            if (uppercase) charset += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            if (numbers) charset += '0123456789';
+            if (symbols) charset += '!@#$%^&*()_+-=[]{}|;:,.<>?';
+
+            let password = '';
+            for (let i = 0; i < length; i++) {
+                const randomIndex = Math.floor(Math.random() * charset.length);
+                password += charset[randomIndex];
+            }
+
+            return password;
+        }
+
+        // Indicateur de force du mot de passe
+        function updateStrengthMeter() {
+            const length = parseInt(lengthSlider.value);
+            let strength = 0;
+
+            if (length >= 12) strength += 2;
+            if (uppercaseCheckbox.checked) strength += 1;
+            if (numbersCheckbox.checked) strength += 1;
+            if (symbolsCheckbox.checked) strength += 1;
+
+            let color, width;
+            if (strength <= 2) {
+                color = '#e74c3c'; // Rouge (faible)
+                width = '33%';
+            } else if (strength <= 4) {
+                color = '#f39c12'; // Orange (moyen)
+                width = '66%';
+            } else {
+                color = '#2ecc71'; // Vert (fort)
+                width = '100%';
+            }
+
+            strengthBar.style.width = width;
+            strengthBar.style.backgroundColor = color;
+        }
+
+        // Générer un mot de passe par défaut au chargement
+        window.addEventListener('load', () => {
+            passwordInput.value = generatePassword(12, true, true, true);
+            updateStrengthMeter();
+        });
+    </script>
+</body>
+</html>
